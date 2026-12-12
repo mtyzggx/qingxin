@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="清心">
+<meta name="theme-color" content="#fdf8f5">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<title>清心</title>
+</head>
+<body>
+<div class="bg"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+
+<main id="app">
+  <section class="page active" id="p-today"></section>
+  <section class="page" id="p-cal"></section>
+  <section class="page" id="p-stat"></section>
+  <section class="page" id="p-set"></section>
+</main>
+
+<nav class="tabbar">
+  <button data-p="today" class="on"><span class="ti">◐</span><span>今日</span></button>
+  <button data-p="cal"><span class="ti">❀</span><span>历程</span></button>
+  <button data-p="stat"><span class="ti">✧</span><span>道果</span></button>
+  <button data-p="set"><span class="ti">☁︎</span><span>洞府</span></button>
+</nav>
+
+<div class="sheet-mask" id="mask"></div>
+<div class="sheet" id="sheet"></div>
+<div class="modal" id="modal"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="file" accept="application/json,.json" hidden>
+
+<script src="app.js"></script>
+</body>
+</html>
