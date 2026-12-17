@@ -1,4 +1,4 @@
-const CACHE = 'qingxin-v5';
+const CACHE = 'qingxin-v6';
 const ASSETS = ['./', './index.html', './style.css', './sync.js', './app.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -14,15 +14,27 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   if (new URL(e.request.url).origin !== location.origin) return;
   const isNav = e.request.mode === 'navigate';
+  if (isNav) {
+    e.respondWith(
+      fetch(e.request).then(r => {
+        if (r && r.ok) {
+          const copy = r.clone();
+          caches.open(CACHE).then(c => c.put('./index.html', copy));
+        }
+        return r;
+      }).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
   e.respondWith(
-    caches.match(isNav ? './index.html' : e.request, { ignoreSearch: true }).then(hit => {
+    caches.match(e.request, { ignoreSearch: true }).then(hit => {
       const net = fetch(e.request).then(r => {
         if (r && r.ok) {
           const copy = r.clone();
-          caches.open(CACHE).then(c => c.put(isNav ? './index.html' : e.request, copy));
+          caches.open(CACHE).then(c => c.put(e.request, copy));
         }
         return r;
-      }).catch(() => hit || caches.match('./index.html'));
+      }).catch(() => hit);
       return hit || net;
     })
   );

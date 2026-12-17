@@ -515,5 +515,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 
 db.lastLevel = db.lastLevel ?? replay().level;
 render();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtrl || refreshing) return;
+    refreshing = true; location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+  });
+}
 })();
