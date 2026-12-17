@@ -1,4 +1,4 @@
-/* 清心 · 修仙自律打卡  —— 纯本地 PWA */
+/* 清心 · 修仙自律打卡  —— 本地优先 PWA（支持 GitHub 私有仓库云同步） */
 (() => {
 'use strict';
 
@@ -22,6 +22,31 @@ function load() {
 function save() { localStorage.setItem(STORE, JSON.stringify(db)); }
 const blank = () => ({ m: 0, s: 0, p: false, u: false, tags: [], note: '' });
 const getRec = k => db.records[k];
+
+function updateSyncUI(st) {
+  const b = $('#syncBadge'), m = $('#syncMsg');
+  if (b) b.textContent = st.text || '未配置';
+  if (m) m.textContent = st.kind === 'unconfigured'
+    ? '填入私有仓库与 Fine-grained Token 即可自动同步。'
+    : '状态：' + st.text + '（改后自动上传，前台每 5 分钟同步）';
+}
+
+const sync = window.CloudSync.create({
+  cfgKey: 'qingxin.sync.cfg.v1',
+  metaKey: 'qingxin.sync.meta.v1',
+  defaultRepo: 'mtyzggx/pwa-data',
+  defaultPath: 'qingxin.json',
+  app: 'qingxin',
+  getState: () => ({ records: db.records, settings: db.settings }),
+  applyState: st => {
+    db.records = st.records || {};
+    if (st.settings) db.settings = Object.assign({ hide: true }, st.settings);
+    db.lastLevel = replay().level;
+    save();
+    render();
+  },
+  onStatus: updateSyncUI
+});
 
 /* ---------------- 隐修暗语 ---------------- */
 const TERMS = {
@@ -185,7 +210,7 @@ function bindEditor(root) {
       default:
         if (b.dataset.tag) { const i = r.tags.indexOf(b.dataset.tag); i < 0 ? r.tags.push(b.dataset.tag) : r.tags.splice(i, 1); }
     }
-    db.records[k] = r; save();
+    db.records[k] = r; save(); sync.markDirty(k, false);
     const after = replay(), st = dayStatus(r);
     floatXP(after.xp - before.xp, b);
     if (st !== prevSt) {
@@ -200,7 +225,7 @@ function bindEditor(root) {
   root.oninput = e => {
     if (e.target.dataset.act !== 'note') return;
     const k = e.target.closest('[data-k]').dataset.k;
-    const r = getRec(k) || blank(); r.note = e.target.value; db.records[k] = r; save();
+    const r = getRec(k) || blank(); r.note = e.target.value; db.records[k] = r; save(); sync.markDirty(k, false);
   };
 }
 function rerender(root, k) {
@@ -249,7 +274,7 @@ function dailyQuote() { // 每日固定一句，避免每次点击都闪变
   const k = todayKey(); let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return Q.daily[h % Q.daily.length];
 }
-function toggleHide() { db.settings.hide = !db.settings.hide; save(); render(); toast(db.settings.hide ? '已入隐修，言辞皆化暗语' : '已切换为明言'); }
+function toggleHide() { db.settings.hide = !db.settings.hide; save(); sync.markSettingsDirty(); render(); toast(db.settings.hide ? '已入隐修，言辞皆化暗语' : '已切换为明言'); }
 
 /* ---------------- 历程（日历） ---------------- */
 let calM = new Date(); calM.setDate(1);
@@ -299,7 +324,7 @@ function openDay(k) {
 function delHandler() {
   const k = $('#sheet [data-k]').dataset.k;
   if (!confirm('确定抹去这一天的记录吗？')) return;
-  delete db.records[k]; save(); checkLevel(replay());
+  delete db.records[k]; save(); sync.markDirty(k, true); checkLevel(replay());
   closeSheet();
 }
 
@@ -362,11 +387,21 @@ function insight(top, cl, br, pct) {
 /* ---------------- 洞府（设置） ---------------- */
 function renderSet() {
   const n = Object.keys(db.records).length;
+  const cfg = sync.getCfg();
   $('#p-set').innerHTML = `
-    <div class="head"><div><div class="sub">一切只存在你的手机里</div><h1>洞府</h1></div></div>
+    <div class="head"><div><div class="sub">本机秒开 · 云端私密同步</div><h1>洞府</h1></div></div>
     <div class="card">
       <button class="row-item" id="sHide"><span>一键隐修<small>敏感词化为修仙暗语</small></span><span class="tg ${db.settings.hide ? 'on' : ''}" style="padding:0;border:0;background:none"><span class="sw"></span></span></button>
-      <div class="row-item"><span>已记录<small>本地存储，无任何上传</small></span><span>${n} 天</span></div>
+      <div class="row-item"><span>已记录<small>本地存储，可配合私有仓库同步</small></span><span>${n} 天</span></div>
+    </div>
+    <div class="card"><h3>云端同步 <small id="syncBadge">未配置</small></h3>
+      <input class="sync-input" id="syncRepo" type="text" value="${esc(cfg.repo)}" placeholder="私有仓库 (如 mtyzggx/pwa-data)" autocomplete="off" autocapitalize="off">
+      <input class="sync-input" id="syncToken" type="password" value="${esc(cfg.token)}" placeholder="粘贴 GitHub Fine-grained Token" autocomplete="off">
+      <div class="sync-row">
+        <button class="btn ghost" id="syncSave">保存配置</button>
+        <button class="btn" id="syncNow">立即同步</button>
+      </div>
+      <div class="sync-status" id="syncMsg"></div>
     </div>
     <div class="card"><h3>典籍备份 <small>防止 iOS 清理缓存</small></h3>
       <div class="rule">建议每隔一两周导出一次，存入「文件」或备忘录。</div>
@@ -385,6 +420,15 @@ function renderSet() {
       漏记之日连续清净会中断，记得每天来轻点一下哦。</div></div>
     <div class="card"><button class="btn ghost" id="wipe" style="color:#c27c88;margin:0">清空全部数据</button></div>
     <div class="muted">清心 · 愿你心有清风，日日自在</div>`;
+  updateSyncUI(sync.getStatus());
+  $('#syncSave').onclick = () => {
+    sync.saveCfg({ repo: $('#syncRepo').value, token: $('#syncToken').value });
+    toast('云同步配置已保存');
+  };
+  $('#syncNow').onclick = () => {
+    sync.saveCfg({ repo: $('#syncRepo').value, token: $('#syncToken').value });
+    sync.sync('manual').then(r => toast(r.msg));
+  };
   $('#sHide').onclick = toggleHide;
   $('#exJ').onclick = () => download(`清心备份-${todayKey()}.json`, JSON.stringify(db, null, 1), 'application/json');
   $('#exC').onclick = exportCSV;
@@ -392,7 +436,8 @@ function renderSet() {
   $('#wipe').onclick = () => {
     if (!confirm('将清空所有修行记录，且无法恢复。建议先导出备份。确定吗？')) return;
     if (!confirm('再确认一次：真的清空吗？')) return;
-    localStorage.removeItem(STORE); db = load(); render(); toast('洞府已焕然一新');
+    const oldKeys = Object.keys(db.records);
+    localStorage.removeItem(STORE); db = load(); sync.markAllDeleted(oldKeys); render(); toast('洞府已焕然一新');
   };
 }
 function exportCSV() {
@@ -426,7 +471,7 @@ $('#file').onchange = e => {
       for (const k in d.records) { if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) throw 0; d.records[k] = Object.assign(blank(), d.records[k]); }
       if (!confirm(`备份中含 ${Object.keys(d.records).length} 天记录，将覆盖当前数据，确定恢复吗？`)) return;
       db = Object.assign(load(), d); db.settings = Object.assign({ hide: true }, d.settings);
-      db.lastLevel = replay().level; save(); render(); toast('典籍已归位，修行继续');
+      db.lastLevel = replay().level; save(); sync.markAllDirty(Object.keys(d.records)); render(); toast('典籍已归位，修行继续');
     } catch (err) { toast('这份文件似乎不是清心的备份'); }
   };
   rd.readAsText(f); e.target.value = '';
