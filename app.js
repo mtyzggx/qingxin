@@ -395,13 +395,16 @@ function renderSet() {
       <div class="row-item"><span>已记录<small>本地存储，可配合私有仓库同步</small></span><span>${n} 天</span></div>
     </div>
     <div class="card"><h3>云端同步 <small id="syncBadge">未配置</small></h3>
-      <input class="sync-input" id="syncRepo" type="text" value="${esc(cfg.repo)}" placeholder="私有仓库 (如 mtyzggx/pwa-data)" autocomplete="off" autocapitalize="off">
-      <input class="sync-input" id="syncToken" type="password" value="${esc(cfg.token)}" placeholder="粘贴 GitHub Fine-grained Token" autocomplete="off">
+      <div class="sync-status" id="syncMsg" style="margin-top:0"></div>
       <div class="sync-row">
-        <button class="btn ghost" id="syncSave">保存配置</button>
+        <button class="btn ghost" id="syncCfgToggle">${sync.isConfigured() ? '修改配置' : '配置'}</button>
         <button class="btn" id="syncNow">立即同步</button>
       </div>
-      <div class="sync-status" id="syncMsg"></div>
+      <div class="sync-cfg" id="syncConfig" hidden>
+        <input class="sync-input" id="syncRepo" type="text" value="${esc(cfg.repo)}" placeholder="私有仓库 (如 mtyzggx/pwa-data)" autocomplete="off" autocapitalize="off">
+        <input class="sync-input" id="syncToken" type="password" value="${esc(cfg.token)}" placeholder="粘贴 GitHub Fine-grained Token" autocomplete="off">
+        <button class="btn" id="syncSave">保存配置</button>
+      </div>
     </div>
     <div class="card"><h3>典籍备份 <small>防止 iOS 清理缓存</small></h3>
       <div class="rule">建议每隔一两周导出一次，存入「文件」或备忘录。</div>
@@ -421,12 +424,29 @@ function renderSet() {
     <div class="card"><button class="btn ghost" id="wipe" style="color:#c27c88;margin:0">清空全部数据</button></div>
     <div class="muted">清心 · 愿你心有清风，日日自在</div>`;
   updateSyncUI(sync.getStatus());
+  $('#syncCfgToggle').onclick = () => {
+    const cfgEl = $('#syncConfig');
+    cfgEl.hidden = !cfgEl.hidden;
+    $('#syncCfgToggle').textContent = cfgEl.hidden ? (sync.isConfigured() ? '修改配置' : '配置') : '收起';
+  };
   $('#syncSave').onclick = () => {
     sync.saveCfg({ repo: $('#syncRepo').value, token: $('#syncToken').value });
+    $('#syncConfig').hidden = true;
+    $('#syncCfgToggle').textContent = sync.isConfigured() ? '修改配置' : '配置';
     toast('云同步配置已保存');
   };
   $('#syncNow').onclick = () => {
-    sync.saveCfg({ repo: $('#syncRepo').value, token: $('#syncToken').value });
+    const cfgEl = $('#syncConfig');
+    if (!cfgEl.hidden) {
+      sync.saveCfg({ repo: $('#syncRepo').value, token: $('#syncToken').value });
+      cfgEl.hidden = true;
+      $('#syncCfgToggle').textContent = sync.isConfigured() ? '修改配置' : '配置';
+    }
+    if (!sync.isConfigured()) {
+      cfgEl.hidden = false;
+      $('#syncCfgToggle').textContent = '收起';
+      return toast('请先填写仓库和 Token');
+    }
     sync.sync('manual').then(r => toast(r.msg));
   };
   $('#sHide').onclick = toggleHide;

@@ -8,16 +8,18 @@
   --safe-b:env(safe-area-inset-bottom); --safe-t:env(safe-area-inset-top);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--bg);color:var(--ink);
+html,body{height:100%;height:100dvh;min-height:100dvh;background:var(--bg);color:var(--ink);
   font:15px/1.5 -apple-system,"PingFang SC","Helvetica Neue",sans-serif;overscroll-behavior:none}
 body{-webkit-user-select:none;user-select:none;overflow:hidden}
 button,.day,.tag{touch-action:manipulation}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 textarea,input{font:inherit;color:inherit;-webkit-user-select:text;user-select:text}
 
-.bg{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+.bg{position:fixed;inset:0;overflow:hidden;z-index:0;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent var(--safe-t),#000 calc(var(--safe-t) + 72px));
+  mask-image:linear-gradient(to bottom,transparent 0,transparent var(--safe-t),#000 calc(var(--safe-t) + 72px))}
 .orb{position:absolute;border-radius:50%;filter:blur(50px);opacity:.55;animation:float 18s ease-in-out infinite}
-.o1{width:300px;height:300px;background:#fbd9e1;top:-80px;right:-90px}
+.o1{width:300px;height:300px;background:#fbd9e1;top:calc(var(--safe-t) - 20px);right:-90px}
 .o2{width:260px;height:260px;background:#d4ece6;bottom:60px;left:-110px;animation-delay:-6s}
 .o3{width:200px;height:200px;background:#e6e0f7;top:40%;right:-80px;animation-delay:-12s}
 @keyframes float{50%{transform:translate(20px,30px) scale(1.08)}}
@@ -158,6 +160,8 @@ textarea:focus{border-color:var(--pink)}
 .sync-row{display:flex;gap:10px;margin-top:10px}
 .sync-row .btn{margin-top:0;flex:1}
 .sync-status{font-size:12px;color:var(--ink2);margin-top:8px}
+.sync-cfg{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.sync-cfg[hidden]{display:none}
 
 /* 抽屉 */
 .sheet-mask{position:fixed;inset:0;z-index:10;background:rgba(120,100,110,.18);opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}

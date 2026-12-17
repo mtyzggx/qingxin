@@ -1,4 +1,4 @@
-const CACHE = 'qingxin-v4';
+const CACHE = 'qingxin-v5';
 const ASSETS = ['./', './index.html', './style.css', './sync.js', './app.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
