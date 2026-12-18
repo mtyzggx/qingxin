@@ -197,7 +197,7 @@
 
     function ghFetch(url, cfg, init) {
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
       var headers = {
         'Authorization': 'Bearer ' + cfg.token,
         'Accept': 'application/vnd.github+json',
@@ -414,9 +414,9 @@
       scheduleAuto();
     }
 
-    // 启动 1.5s 后静默同步（不阻塞首屏秒开）
+    // 启动 5s 后静默同步（首帧秒开，不阻塞 UI）
     if (typeof window !== 'undefined') {
-      setTimeout(function () { sync('startup'); }, 1500);
+      setTimeout(function () { sync('startup'); }, 5000);
       document.addEventListener('visibilitychange', function () {
         if (document.hidden) return;
         var m = loadMeta();
